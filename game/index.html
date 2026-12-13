@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jungle Temple — Monsoon Maze</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #0b1f13; color: #f3ead2; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  body { width: 1280px; height: 720px; overflow: hidden; }
+  #hud { display: flex; gap: 8px; align-items: center; padding: 8px 12px; background: #12291b; border-bottom: 2px solid #2e4a35; height: 56px; box-sizing: border-box; }
+  #hud .title { font-size: 22px; font-weight: 800; letter-spacing: 0.5px; color: #f2c94c; white-space: nowrap; }
+  .pill { background: #0b1f13; border: 1px solid #2e4a35; border-radius: 8px; padding: 5px 10px; font-size: 16px; font-weight: 700; white-space: nowrap; }
+  .pill b { color: #f2c94c; }
+  .pill .label { color: #b9c9a8; font-weight: 600; font-size: 12px; display: block; line-height: 1; }
+  #monsoonWrap { flex: 1; min-width: 140px; }
+  #monsoonBar { height: 10px; background: #0b1f13; border: 1px solid #2e4a35; border-radius: 6px; overflow: hidden; margin-top: 3px; }
+  #monsoonFill { height: 100%; width: 0%; background: #3f7fa8; }
+  #main { display: flex; height: 664px; box-sizing: border-box; }
+  #stage { position: relative; width: 880px; height: 664px; }
+  #game { width: 880px; height: 664px; display: block; background: #08170e; cursor: pointer; }
+  #side { width: 400px; box-sizing: border-box; padding: 10px 12px; background: #12291b; border-left: 2px solid #2e4a35; }
+  #side h2 { margin: 2px 0 6px; font-size: 17px; color: #f2c94c; }
+  #minimap { width: 376px; height: 220px; display: block; background: #050d07; border: 1px solid #2e4a35; }
+  #message { min-height: 42px; font-size: 15px; line-height: 1.35; color: #f3ead2; margin: 8px 0; }
+  #legend { font-size: 14px; line-height: 1.6; color: #b9c9a8; }
+  #legend span { color: #f3ead2; }
+  .row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  button { background: #f2c94c; color: #2c2200; border: 0; border-radius: 8px; padding: 9px 14px; font-size: 15px; font-weight: 800; cursor: pointer; }
+  button.secondary { background: #2e4a35; color: #f3ead2; }
+  .overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(5, 13, 7, 0.72); }
+  .overlay.hidden { display: none; }
+  .card { background: #12291b; border: 2px solid #f2c94c; border-radius: 14px; padding: 26px 34px; text-align: center; max-width: 560px; }
+  .card h1 { margin: 0 0 8px; font-size: 38px; color: #f2c94c; }
+  .card p { margin: 6px 0; font-size: 17px; line-height: 1.45; }
+  .card .big { font-size: 20px; font-weight: 700; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<header id="hud">
+  <span class="title">🏛 JUNGLE TEMPLE</span>
+  <span class="pill"><span class="label">LEVEL</span><b id="hudLevel">1/6 · Canopy Gate</b></span>
+  <span class="pill"><span class="label">TIME</span><b id="hudTime">00:00</b></span>
+  <span class="pill"><span class="label">MOVES</span><b id="hudMoves">0</b></span>
+  <span class="pill"><span class="label">MAP</span><b id="hudMap">0%</b></span>
+  <span class="pill"><span class="label">HEARTS</span><b id="hudHearts">♥♥♥</b></span>
+  <span class="pill"><span class="label">SHARDS</span><b id="hudShards">◆ 0/3</b></span>
+  <span class="pill"><span class="label">DIALS</span><b id="hudDials">○ 0/2</b></span>
+  <span id="monsoonWrap"><span class="label" style="color:#b9c9a8;font-size:12px;font-weight:600;">MONSOON</span> <b id="hudMonsoon" style="font-size:16px;">DRY 9s</b><span id="monsoonBar"><span id="monsoonFill"></span></span></span>
+</header>
+<div id="main">
+  <div id="stage">
+    <canvas id="game" width="880" height="664" aria-label="Jungle Temple maze: find the idol shards, light the dials in order, reach the golden exit"></canvas>
+    <div id="titleOverlay" class="overlay"><div class="card">
+      <h1>JUNGLE TEMPLE</h1>
+      <p class="big">A monsoon maze in a vine-covered stone temple.</p>
+      <p>Collect every idol shard ◆, light the stone dials ①②③ in order to open the gates, and reach the golden EXIT — before the monsoon floods the low paths.</p>
+      <p>Rope bridges collapse behind you. Flooded cells cost a heart.</p>
+      <p>Move: arrows / WASD or click a cell · Wait out the flood: Space · Hint: H</p>
+      <p class="big">Press Enter or click to begin</p>
+    </div></div>
+    <div id="winOverlay" class="overlay hidden"><div class="card">
+      <h1 id="winTitle">TEMPLE CLEARED!</h1>
+      <p class="big" id="winStats">—</p>
+      <p id="winHint">The golden exit opens. The jungle keeps the rest of its secrets.</p>
+      <p>Press Enter for the next temple.</p>
+    </div></div>
+  </div>
+  <aside id="side">
+    <h2>MAP — fills as you explore</h2>
+    <canvas id="minimap" width="376" height="220"></canvas>
+    <p id="message">Find the idol shards. Light the stone dials in order.</p>
+    <div id="legend">
+      <span>◆</span> idol shard &nbsp; <span>①②③</span> stone dials (in order)<br>
+      <span>✦</span> sealed gate &nbsp; <span>▬</span> rope bridge (collapses)<br>
+      <span>≈</span> low path — floods in the monsoon &nbsp; <span>EXIT</span> golden exit
+    </div>
+    <div class="row">
+      <button id="btnNew" type="button">New Run</button>
+      <button id="btnHint" class="secondary" type="button">Hint (H)</button>
+      <button id="btnSound" class="secondary" type="button">Sound: On</button>
+    </div>
+    <p id="bestLine" style="font-size:14px;color:#b9c9a8;">Best: no temple cleared yet.</p>
+  </aside>
+</div>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
